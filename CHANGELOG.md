@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.7.4](https://github.com/KnpLabs/snappy/compare/v1.7.3...v1.7.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* **monolog:** follow PSR-3 logging recommendations: static messages, exception in context ([#555](https://github.com/KnpLabs/snappy/issues/555)⁠) ([64210ad](https://github.com/KnpLabs/snappy/commit/64210adc02625853c0cf756adeae0a4867e432dc))
+* **pdf:** only probe option values with is_file() for local paths and allowed schemes (GHSA-679q-wc28-7wrv) ([a6d5258](https://github.com/KnpLabs/snappy/commit/a6d52589448438c1ce704be5593cf027113ffbf2))
+
+
+### Miscellaneous Chores
+
+* add release-please workflow and update security policy ([#560](https://github.com/KnpLabs/snappy/issues/560)) ([db90a87](https://github.com/KnpLabs/snappy/commit/db90a876f9b1a43ef9e9c0f91b12ab7e3923bdb8))
+
 ## 1.7.3
 
 * Fix: track temporary files even when their content is null or empty, so they are cleaned up (see [#553](https://github.com/KnpLabs/snappy/pull/553))
