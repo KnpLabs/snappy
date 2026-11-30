@@ -2,7 +2,14 @@
     "name": "knplabs/knp-snappy",
     "type": "library",
     "description": "PHP library allowing thumbnail, snapshot or PDF generation from a url or a html page. Wrapper for wkhtmltopdf/wkhtmltoimage.",
-    "keywords": ["pdf", "thumbnail", "snapshot", "knplabs", "knp", "wkhtmltopdf"],
+    "keywords": [
+        "pdf",
+        "thumbnail",
+        "snapshot",
+        "knplabs",
+        "knp",
+        "wkhtmltopdf"
+    ],
     "homepage": "http://github.com/KnpLabs/snappy",
     "license": "MIT",
     "authors": [
