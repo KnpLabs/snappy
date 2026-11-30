@@ -10,6 +10,7 @@ use CallbackFilterIterator;
 use DirectoryIterator;
 use ReflectionMethod;
 use RuntimeException;
+use PharData;
 
 class PdfTest extends TestCase
 {
@@ -137,6 +138,104 @@ class PdfTest extends TestCase
         ];
     }
 
+    /**
+     * @dataProvider dataStreamWrapperOptionValues
+     */
+    public function testStreamWrapperOptionValueIsNotPassedAsFile(string $option, string $scheme): void
+    {
+        $q = self::SHELL_ARG_QUOTE_REGEX;
+
+        // A real archive with a file inside: is_file() answers "yes" for it through the phar
+        // wrapper. PharData (tar) can be written even with phar.readonly=1.
+        $archive = \sys_get_temp_dir() . '/knp_snappy_test_' . \uniqid('', true) . '.tar';
+        $tar = new PharData($archive);
+        $tar->addFromString('inner.html', '<p>inner</p>');
+        unset($tar);
+        $value = $scheme . '://' . $archive . '/inner.html';
+
+        try {
+            $testObject = new PdfSpy();
+            $testObject->getOutputFromHtml('<html></html>', [$option => $value]);
+
+            // Before the fix the raw phar:// value reached wkhtmltopdf as a "file"; it must be
+            // handled like any other value with a scheme that is not allowed: as content.
+            $this->assertStringNotContainsString($value, $testObject->getLastCommand());
+            $this->assertMatchesRegularExpression('/ ' . $q . '[^\'"]*knp_snappy[^\'"]*\.(html|xsl)' . $q . '/', $testObject->getLastCommand());
+        } finally {
+            \unlink($archive);
+        }
+    }
+
+    public function dataStreamWrapperOptionValues(): array
+    {
+        return [
+            'xsl-style-sheet' => ['xsl-style-sheet', 'phar'],
+            'header-html' => ['header-html', 'phar'],
+            'footer-html (upper case)' => ['footer-html', 'PHAR'],
+            'cover' => ['cover', 'phar'],
+        ];
+    }
+
+    /**
+     * @dataProvider dataUnprobedOptionValues
+     */
+    public function testStreamWrapperOptionValueIsNotProbedWithIsFile(string $option, string $value): void
+    {
+        $testObject = new PdfIsFileSpy();
+        $testObject->getOutputFromHtml('<html></html>', [$option => $value]);
+
+        // is_file() on phar:// parses the archive (and unserializes its metadata on PHP < 8),
+        // on ftp:// it opens a connection: such values must never reach the probe.
+        $this->assertNotContains($value, $testObject->probedValues);
+    }
+
+    public function dataUnprobedOptionValues(): array
+    {
+        return [
+            'phar' => ['xsl-style-sheet', 'phar:///tmp/upload.png/inner.txt'],
+            'phar (upper case)' => ['header-html', 'PHAR:///tmp/upload.png/inner.txt'],
+            'ftp' => ['footer-html', 'ftp://127.0.0.1:1/probe.html'],
+            'ftp, all schemes disallowed' => ['xsl-style-sheet', 'ftp://127.0.0.1:1/probe.xsl'],
+            'compress.zlib' => ['cover', 'compress.zlib://' . __FILE__],
+        ];
+    }
+
+    /**
+     * @dataProvider dataProbedOptionValues
+     *
+     * @param null|array<string> $allowedSchemes
+     */
+    public function testLocalPathsAndAllowedSchemesAreStillProbedWithIsFile(
+        string $option,
+        string $value,
+        ?array $allowedSchemes
+    ): void {
+        $testObject = new PdfIsFileSpy($allowedSchemes);
+        $testObject->getOutputFromHtml('<html></html>', [$option => $value]);
+
+        $this->assertContains($value, $testObject->probedValues);
+    }
+
+    public function dataProbedOptionValues(): array
+    {
+        return [
+            'plain path' => ['footer-html', __FILE__, null],
+            'file scheme' => ['header-html', 'file://' . __FILE__, null],
+            'inline content' => ['footer-html', 'footer', null],
+            'windows drive letter' => ['cover', 'C:\\does-not-exist.html', null],
+            'ftp opted in' => ['footer-html', 'ftp://127.0.0.1:1/probe.html', ['ftp']],
+        ];
+    }
+
+    public function testExistingLocalFileOptionIsStillPassedAsIs(): void
+    {
+        $q = self::SHELL_ARG_QUOTE_REGEX;
+        $testObject = new PdfSpy();
+        $testObject->getOutputFromHtml('<html></html>', ['header-html' => 'file://' . __FILE__]);
+
+        $this->assertMatchesRegularExpression('/--header-html ' . $q . \preg_quote('file://' . __FILE__, '/') . $q . '/', $testObject->getLastCommand());
+    }
+
     public function testRemovesLocalFilesOnDestruct(): void
     {
         $pdf = new PdfSpy();
@@ -201,5 +300,33 @@ class PdfSpy extends Pdf
     protected function getEscapedBinary(string $binary): string
     {
         return $binary;
+    }
+}
+
+class PdfIsFileSpy extends PdfSpy
+{
+    /**
+     * @var array<mixed>
+     */
+    public $probedValues = [];
+
+    /**
+     * @param null|array<string> $allowedSchemes
+     */
+    public function __construct(?array $allowedSchemes = null)
+    {
+        Pdf::__construct('emptyBinary', [], null, $allowedSchemes);
+    }
+
+    /**
+     * Records the probe and answers "no file", so the test never touches the network.
+     *
+     * {@inheritdoc}
+     */
+    protected function isFile($filename)
+    {
+        $this->probedValues[] = $filename;
+
+        return false;
     }
 }
