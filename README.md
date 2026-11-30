@@ -148,6 +148,14 @@ $snappy = new Pdf($myProjectDirectory . '/vendor/h4cc/wkhtmltopdf-amd64/bin/wkht
 ```
 
 *N.B.* These static binaries are extracted from  [Debian7 packages](https://github.com/h4cc/wkhtmltopdf-amd64/issues/13#issuecomment-150948179), so it might not be compatible with non-debian based linux distros
+
+These packages were last updated in January 2018, with wkhtmltopdf 0.12.4. For a maintained binary, `composer require marqius/wkhtmltopdf` installs [marqius-wkhtmltopdf](https://github.com/marqiushq/marqius-wkhtmltopdf-php), the maintained drop-in for wkhtmltopdf: the same command line and the same rendering, in one statically linked file, on Linux, Windows and macOS:
+
+```php
+$snappy = new Pdf(Marqius\Wkhtmltopdf\Binary::path());
+```
+
+It is commercial software. Its Community licence is free for personal projects, for teaching and learning, and for open-source projects, including their CI test runs and documentation builds: [Plans and licences](https://marqius.com/wkhtmltopdf-buy/)
 ## Some use cases
 
 If you want to generate table of contents and you want to use custom XSL stylesheet, do the following:
