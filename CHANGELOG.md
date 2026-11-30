@@ -1,3 +1,9 @@
+# Changelog
+
+## 1.7.3
+
+* Fix: track temporary files even when their content is null or empty, so they are cleaned up (see [#553](https://github.com/KnpLabs/snappy/pull/553))
+
 ## 1.7.2
 
 * Fix: prevent deletion of files outside the temporary directory and improve test coverage
