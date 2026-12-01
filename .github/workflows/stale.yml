@@ -22,36 +22,35 @@ jobs:
         with:
           debug-only: ${{ inputs.debug-only || false }}
 
-          # 3 months of inactivity => warning, then 7 more days => close
           days-before-stale: 90
-          days-before-close: 7
+          days-before-close: 30
           remove-stale-when-updated: true
 
           # Never touch these
           exempt-issue-labels: pinned,security
           exempt-pr-labels: pinned,security
-          exempt-all-assignees: true
+          exempt-all-assignees: false
           exempt-all-milestones: true
 
           # Warning
           stale-issue-label: stale
           stale-pr-label: stale
           stale-issue-message: >
-            This issue has had no activity for more than 3 months.
-            It will be closed in 7 days if there is no further interaction.
-            If it is still relevant, please leave a comment. Thank you for your contribution!
+            Maintenance of this project is currently on hold. This issue has had no activity for at least 90 days.
+            If it is still relevant, please leave a comment within 30 days or it will close automatically.
+            Thank you for your contribution!
           stale-pr-message: >
-            This pull request has had no activity for more than 3 months.
-            It will be closed in 7 days if there is no further interaction.
-            If it is still relevant, please push a commit or leave a comment. Thank you for your contribution!
+            Maintenance of this project is currently on hold. This pull request has had no activity for at least 90 days.
+            If it is still relevant, please push a commit or leave a comment within 30 days or it will close automatically.
+            Thank you for your contribution!
 
           # Closing
           close-issue-label: Staled
           close-pr-label: Staled
           close-issue-reason: not_planned
           close-issue-message: >
-            This issue has been closed automatically because it had no activity
-            for 7 days after the stale warning. Feel free to reopen it if it is still relevant.
+            Maintenance of this project is currently on hold. This issue closed automatically after 30 days
+            without activity following the stale warning. If it is still relevant, please let us know.
           close-pr-message: >
-            This pull request has been closed automatically because it had no activity
-            for 7 days after the stale warning. Feel free to reopen it if it is still relevant.
+            Maintenance of this project is currently on hold. This pull request closed automatically after 30 days
+            without activity following the stale warning. If it is still relevant, please let us know.
