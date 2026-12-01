@@ -30,7 +30,7 @@ jobs:
           # Never touch these
           exempt-issue-labels: pinned,security
           exempt-pr-labels: pinned,security
-          exempt-all-assignees: true
+          exempt-all-assignees: false
           exempt-all-milestones: true
 
           # Warning
