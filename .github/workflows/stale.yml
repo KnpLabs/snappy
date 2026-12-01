@@ -22,6 +22,7 @@ jobs:
         with:
           debug-only: ${{ inputs.debug-only || false }}
 
+          # Warn after 90 days of inactivity, then allow 30 days before closing.
           days-before-stale: 90
           days-before-close: 30
           remove-stale-when-updated: true
