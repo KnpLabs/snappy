@@ -18,11 +18,12 @@ jobs:
   stale:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/stale@v10
+      - uses: actions/stale@v11
         with:
           debug-only: ${{ inputs.debug-only || false }}
 
           # 3 months of inactivity => warning, then 7 more days => close
+          operations-per-run: 100
           days-before-stale: 90
           days-before-close: 7
           remove-stale-when-updated: true
