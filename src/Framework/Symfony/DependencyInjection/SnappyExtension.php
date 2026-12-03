@@ -55,7 +55,7 @@ final class SnappyExtension extends Extension
             if (!\is_string($backendName) || '' === $backendName) {
                 throw new \RuntimeException(
                     \sprintf(
-                        'Configuration entry "snappy.backends.%s" is invalid because the name of a backend must be a string, "%0$s" was given.',
+                        'Configuration entry "snappy.backends.%s" is invalid because the name of a backend must be a string, "%1$s" was given.',
                         $backendName
                     ),
                 );
