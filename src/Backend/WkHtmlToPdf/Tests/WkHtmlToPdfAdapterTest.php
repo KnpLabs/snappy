@@ -145,16 +145,13 @@ final class WkHtmlToPdfAdapterTest extends TestCase
 
     public function testAllowsRepeatedCookies(): void
     {
-        $adapter = $this->factory->create(
+        $this->expectNotToPerformAssertions();
+
+        $this->factory->create(
             new Options(null, [
                 new Cookie('session', 'abc'),
                 new Cookie('language', 'cs'),
             ])
-        );
-
-        self::assertInstanceOf(
-            WkHtmlToPdfAdapter::class,
-            $adapter
         );
     }
 
