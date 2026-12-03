@@ -142,7 +142,7 @@ final class WkHtmlToPdfAdapterTest extends TestCase
 
         unlink($testFilePath);
     }
-    
+
     public function testAllowsRepeatedCookies(): void
     {
         $adapter = $this->factory->create(
