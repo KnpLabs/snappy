@@ -6,6 +6,7 @@ namespace KNPLabs\Snappy\Backend\Dompdf\Tests;
 
 use KNPLabs\Snappy\Backend\Dompdf\DompdfFactory;
 use KNPLabs\Snappy\Core\Backend\Options;
+use KNPLabs\Snappy\Core\Filesystem\SplResourceInfo;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
@@ -70,14 +71,14 @@ final class DomAdapterTest extends TestCase
 
     private function assertPdfStreamEqualsFile(StreamInterface $stream, string $file): void
     {
-        $to = tmpfile();
+        $to = SplResourceInfo::fromTmpFile();
         $from = $stream->detach();
 
         self::assertNotNull($from);
 
-        stream_copy_to_stream($from, $to);
+        stream_copy_to_stream($from, $to->resource);
 
-        $path = stream_get_meta_data($to)['uri'];
+        $path = $to->getPathname();
 
         $controlDocument = new \Imagick();
         $compareDocument = new \Imagick();
