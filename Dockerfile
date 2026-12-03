@@ -8,18 +8,22 @@ FROM composer:2.8.9 AS composer
 
 FROM php:${PHP_VERSION}-cli-bookworm
 
+# PHP 8.6+ images ship neither pecl nor mbstring: PIE replaces pecl.
+COPY --from=ghcr.io/php/pie:bin /pie /usr/bin/pie
+
 RUN apt-get update \
     && apt-get install --yes \
         $PHPIZE_DEPS \
         ghostscript \
+        git \
         libmagickcore-dev \
         libmagickwand-dev \
+        libonig-dev \
         unzip \
         wkhtmltopdf \
-    && pecl install imagick \
-    && docker-php-ext-enable imagick \
-    && rm -rf /tmp/pear \
-    && php -m | grep imagick
+    && pie install imagick/imagick \
+    && (php -m | grep -q '^mbstring$' || docker-php-ext-install mbstring) \
+    && php -m | grep -E '^(imagick|mbstring)$'
 
 RUN if [ -f /etc/ImageMagick-*/policy.xml ] ; \
         then sed -i 's/<policy domain="coder" rights="none" pattern="PDF" \/>/<policy domain="coder" rights="read|write" pattern="PDF" \/>/g' /etc/ImageMagick-*/policy.xml ; \
