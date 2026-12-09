@@ -136,9 +136,9 @@ final class SnappyExtension extends Extension
                             ),
                         )
                     ;
-                }
 
-                $container->registerAliasForArgument($frontendId, $adapterClass, $backendName);
+                    $container->registerAliasForArgument($frontendId, $adapterClass, $backendName);
+                }
             }
         }
     }
