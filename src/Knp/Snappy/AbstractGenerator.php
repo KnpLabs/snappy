@@ -74,12 +74,10 @@ abstract class AbstractGenerator implements GeneratorInterface, LoggerAwareInter
         $this->setOptions($options);
         $this->env = empty($env) ? null : $env;
 
-        if (\is_callable([$this, 'removeTemporaryFiles'])) {
-            $ref = WeakReference::create($this);
-            \register_shutdown_function(static function () use ($ref): void {
-                $ref->get()?->removeTemporaryFiles();
-            });
-        }
+        $ref = WeakReference::create($this);
+        \register_shutdown_function(static function () use ($ref): void {
+            $ref->get()?->removeTemporaryFiles();
+        });
     }
 
     public function __destruct()
