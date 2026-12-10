@@ -9,3 +9,7 @@
 /.php_cs export-ignore
 /.php-cs-fixer.php export-ignore
 /phpunit.xml.dist export-ignore
+/CODE_OF_CONDUCT.md export-ignore
+/CONTRIBUTING.md export-ignore
+/appveyor.yml export-ignore
+/phpstan.neon export-ignore
