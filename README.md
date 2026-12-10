@@ -25,6 +25,23 @@ composer require knplabs/knp-snappy
 
 ## Usage
 
+> ⚠️ **Security Warning**
+>
+> The `--enable-local-file-access` option in `wkhtmltopdf` can be risky if used with untrusted HTML or JavaScript.
+> This may expose local files or lead to remote code execution.
+>
+> To stay safe:
+> - Avoid enabling `--enable-local-file-access` unless necessary.
+> - Always sanitize user input before processing.
+> - Run `wkhtmltopdf` in a sandbox like **AppArmor** or **SELinux**.
+> - For untrusted content, consider alternatives like **WeasyPrint**, **Prince**, or **Puppeteer**.
+>
+> This risk was responsibly reported by  
+> **Nikita Sveshnikov (Positive Technologies)**.
+>
+> 🔗 [Official recommendations](https://wkhtmltopdf.org/status.html#recommendations)
+
+
 ### Initialization
 ```php
 <?php
@@ -131,6 +148,21 @@ $snappy = new Pdf($myProjectDirectory . '/vendor/h4cc/wkhtmltopdf-amd64/bin/wkht
 ```
 
 *N.B.* These static binaries are extracted from  [Debian7 packages](https://github.com/h4cc/wkhtmltopdf-amd64/issues/13#issuecomment-150948179), so it might not be compatible with non-debian based linux distros
+
+### Maintained alternatives to the wkhtmltopdf binary
+
+wkhtmltopdf is [no longer maintained](https://wkhtmltopdf.org/status.html), and the h4cc packages above were last updated in January 2018, with wkhtmltopdf 0.12.4.
+The following packages provide a `wkhtmltopdf`-compatible binary, installable with Composer, that Snappy can drive without code changes:
+
+| Package | Rendering engine | Licence | Platforms | Usage with Snappy |
+| --- | --- | --- | --- | --- |
+| [`pdfkiln/pdfkiln`](https://github.com/pdfkiln/php) | Chromium | MIT | Linux ([requirements](https://github.com/pdfkiln/php#readme)), Windows, macOS (Apple silicon) | `new Pdf(\Pdfkiln\binary())` |
+| [`marqius/wkhtmltopdf`](https://github.com/marqiushq/marqius-wkhtmltopdf-php) | Same as wkhtmltopdf 0.12.6 | Commercial, free Community licence for personal, educational and open-source projects ([plans and licences](https://marqius.com/wkhtmltopdf-buy/)) | Linux, Windows, macOS | `new Pdf(\Marqius\Wkhtmltopdf\Binary::path())` |
+
+> [!NOTE]
+> These packages are maintained by third parties, not by KnpLabs, and are not covered by Snappy's test suite.
+> Check their licence, and how they fetch their binary (`pdfkiln/pdfkiln` downloads it on first use), before adding them to your project.
+
 ## Some use cases
 
 If you want to generate table of contents and you want to use custom XSL stylesheet, do the following:

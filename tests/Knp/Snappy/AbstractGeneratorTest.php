@@ -190,12 +190,12 @@ class AbstractGeneratorTest extends TestCase
             ->method('info')
             ->with(
                 $this->logicalOr(
-                    'Generate from file(s) "the_input_file" to file "the_output_file".',
-                    'File "the_output_file" has been successfully generated.'
+                    'Generate from file(s) to file.',
+                    'File has been successfully generated.'
                 ),
                 $this->logicalOr(
-                    ['command' => 'the command', 'env' => null, 'timeout' => false],
-                    ['command' => 'the command', 'stdout' => 'stdout', 'stderr' => 'stderr']
+                    ['input' => 'the_input_file', 'output' => 'the_output_file', 'command' => 'the command', 'env' => null, 'timeout' => false],
+                    ['output' => 'the_output_file', 'command' => 'the command', 'stdout' => 'stdout', 'stderr' => 'stderr']
                 )
             )
         ;
@@ -257,12 +257,14 @@ class AbstractGeneratorTest extends TestCase
         $media->setLogger($logger);
         $media->setTimeout(2000);
 
+        $exception = new RuntimeException();
+
         $logger
             ->expects($this->once())
             ->method('info')
             ->with(
-                $this->equalTo('Generate from file(s) "the_input_file" to file "the_output_file".'),
-                $this->equalTo(['command' => 'the command', 'env' => ['PATH' => '/usr/bin'], 'timeout' => 2000])
+                $this->equalTo('Generate from file(s) to file.'),
+                $this->equalTo(['input' => 'the_input_file', 'output' => 'the_output_file', 'command' => 'the command', 'env' => ['PATH' => '/usr/bin'], 'timeout' => 2000])
             )
         ;
 
@@ -270,8 +272,8 @@ class AbstractGeneratorTest extends TestCase
             ->expects($this->once())
             ->method('error')
             ->with(
-                $this->equalTo('An error happened while generating "the_output_file".'),
-                $this->equalTo(['command' => 'the command', 'status' => 1, 'stdout' => 'stdout', 'stderr' => 'stderr'])
+                $this->equalTo('An error happened while generating the output file.'),
+                $this->equalTo(['output' => 'the_output_file', 'command' => 'the command', 'status' => 1, 'stdout' => 'stdout', 'stderr' => 'stderr', 'exception' => $exception])
             )
         ;
 
@@ -299,7 +301,7 @@ class AbstractGeneratorTest extends TestCase
             ->expects($this->once())
             ->method('checkProcessStatus')
             ->with(1, 'stdout', 'stderr', 'the command')
-            ->willThrowException(new RuntimeException())
+            ->willThrowException($exception)
         ;
 
         $this->expectException(RuntimeException::class);
@@ -550,7 +552,18 @@ class AbstractGeneratorTest extends TestCase
      */
     public function testBuildCommand(string $binary, string $url, string $path, array $options, string $expected): void
     {
-        $media = $this->getMockForAbstractClass(AbstractGenerator::class, [], '', false);
+        $media = $this->getMockBuilder(AbstractGenerator::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['getEscapedBinary'])
+            ->getMockForAbstractClass()
+        ;
+
+        $media->expects($this->any())
+            ->method('getEscapedBinary')
+            ->willReturnCallback(static function (string $binary): string {
+                return $binary;
+            })
+        ;
 
         $r = new ReflectionMethod($media, 'buildCommand');
 
@@ -837,6 +850,26 @@ class AbstractGeneratorTest extends TestCase
         ];
     }
 
+    public function testAvoidingDeletingFileOutsideTemporaryDirectory(): void
+    {
+        $generator = $this->getMockBuilder(AbstractGenerator::class)
+            ->setMethods([
+                'configure',
+                'unlink',
+            ])
+            ->setConstructorArgs(['the_binary'])
+            ->getMock()
+        ;
+
+        $generator
+            ->expects($this->never())
+            ->method('unlink')
+        ;
+
+        $remove = new ReflectionMethod($generator, 'removeTemporaryFiles');
+        $remove->invoke($generator);
+    }
+
     public function testCleanupEmptyTemporaryFiles(): void
     {
         $generator = $this->getMockBuilder(AbstractGenerator::class)
@@ -849,7 +882,7 @@ class AbstractGeneratorTest extends TestCase
         ;
 
         $generator
-            ->expects($this->once())
+            ->expects($this->never())
             ->method('unlink')
         ;
 
@@ -863,7 +896,7 @@ class AbstractGeneratorTest extends TestCase
         $remove->invoke($generator);
     }
 
-    public function testleanupTemporaryFiles(): void
+    public function testCleanupTemporaryFiles(): void
     {
         $generator = $this->getMockBuilder(AbstractGenerator::class)
             ->setMethods([
@@ -983,11 +1016,12 @@ class AbstractGeneratorTest extends TestCase
             return \PHP_BINARY;
         }
 
-        if (false === \getenv('PATH')) {
+        $pathEnv = \getenv('PATH');
+        if (false === $pathEnv) {
             return null;
         }
 
-        $paths = \explode(\PATH_SEPARATOR, \getenv('PATH'));
+        $paths = \explode(\PATH_SEPARATOR, $pathEnv);
         foreach ($paths as $path) {
             // we need this for XAMPP (Windows)
             if (\strstr($path, 'php.exe') && isset($_SERVER['WINDIR']) && \file_exists($path) && \is_file($path)) {

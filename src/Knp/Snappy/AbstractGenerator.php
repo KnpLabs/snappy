@@ -132,7 +132,7 @@ abstract class AbstractGenerator implements GeneratorInterface, LoggerAwareInter
         $this->options[$name] = $value;
 
         if (null !== $this->logger) {
-            $this->logger->debug(\sprintf('Set option "%s".', $name), ['value' => $value]);
+            $this->logger->debug('Set option.', ['option' => $name, 'value' => $value]);
         }
 
         return $this;
@@ -190,7 +190,9 @@ abstract class AbstractGenerator implements GeneratorInterface, LoggerAwareInter
         $inputFiles = \is_array($input) ? \implode('", "', $input) : $input;
 
         if (null !== $this->logger) {
-            $this->logger->info(\sprintf('Generate from file(s) "%s" to file "%s".', $inputFiles, $output), [
+            $this->logger->info('Generate from file(s) to file.', [
+                'input' => $inputFiles,
+                'output' => $output,
                 'command' => $command,
                 'env' => $this->env,
                 'timeout' => $this->timeout,
@@ -203,11 +205,13 @@ abstract class AbstractGenerator implements GeneratorInterface, LoggerAwareInter
             $this->checkOutput($output, $command);
         } catch (Exception $e) {
             if (null !== $this->logger) {
-                $this->logger->error(\sprintf('An error happened while generating "%s".', $output), [
+                $this->logger->error('An error happened while generating the output file.', [
+                    'output' => $output,
                     'command' => $command,
                     'status' => $status ?? null,
                     'stdout' => $stdout ?? null,
                     'stderr' => $stderr ?? null,
+                    'exception' => $e,
                 ]);
             }
 
@@ -215,7 +219,8 @@ abstract class AbstractGenerator implements GeneratorInterface, LoggerAwareInter
         }
 
         if (null !== $this->logger) {
-            $this->logger->info(\sprintf('File "%s" has been successfully generated.', $output), [
+            $this->logger->info('File has been successfully generated.', [
+                'output' => $output,
                 'command' => $command,
                 'stdout' => $stdout,
                 'stderr' => $stderr,
@@ -322,6 +327,15 @@ abstract class AbstractGenerator implements GeneratorInterface, LoggerAwareInter
     public function removeTemporaryFiles()
     {
         foreach ($this->temporaryFiles as $file) {
+            $filePath = \realpath($file);
+            $temporaryFolderPath = \realpath($this->getTemporaryFolder());
+            if (
+                !$filePath
+                || !$temporaryFolderPath
+                || !\str_starts_with($filePath, $temporaryFolderPath)
+            ) {
+                continue;
+            }
             $this->unlink($file);
         }
     }
@@ -334,7 +348,7 @@ abstract class AbstractGenerator implements GeneratorInterface, LoggerAwareInter
     public function getTemporaryFolder()
     {
         if ($this->temporaryFolder === null) {
-            return \sys_get_temp_dir();
+            $this->temporaryFolder = \sys_get_temp_dir();
         }
 
         return $this->temporaryFolder;
@@ -509,6 +523,7 @@ abstract class AbstractGenerator implements GeneratorInterface, LoggerAwareInter
             \file_put_contents($filename, $content);
         }
 
+        // track temp file even if we don't write to it, the method calling this creation may write to it
         $this->temporaryFiles[] = $filename;
 
         return $filename;
@@ -526,11 +541,7 @@ abstract class AbstractGenerator implements GeneratorInterface, LoggerAwareInter
      */
     protected function buildCommand($binary, $input, $output, array $options = [])
     {
-        $command = $binary;
-        $escapedBinary = \escapeshellarg($binary);
-        if (\is_executable($escapedBinary)) {
-            $command = $escapedBinary;
-        }
+        $command = $this->getEscapedBinary($binary);
 
         foreach ($options as $key => $option) {
             if (null !== $option && false !== $option) {
@@ -599,11 +610,7 @@ abstract class AbstractGenerator implements GeneratorInterface, LoggerAwareInter
      */
     protected function executeCommand($command)
     {
-        if (\method_exists(Process::class, 'fromShellCommandline')) {
-            $process = Process::fromShellCommandline($command, null, $this->env);
-        } else {
-            $process = new Process($command, null, $this->env);
-        }
+        $process = Process::fromShellCommandline($command, null, $this->env);
 
         if (null !== $this->timeout) {
             $process->setTimeout($this->timeout);
@@ -776,5 +783,14 @@ abstract class AbstractGenerator implements GeneratorInterface, LoggerAwareInter
     protected function mkdir($pathname)
     {
         return \mkdir($pathname, 0777, true);
+    }
+
+    protected function getEscapedBinary(string $binary): string
+    {
+        if (!\is_executable($binary)) {
+            throw new RuntimeException("The binary '{$binary}' is not executable.");
+        }
+
+        return \escapeshellarg($binary);
     }
 }

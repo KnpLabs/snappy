@@ -15,13 +15,25 @@ class Pdf extends AbstractGenerator
      */
     protected $optionsWithContentCheck = [];
 
+    private array $allowedSchemes = ['http', 'https'];
+
     /**
      * {@inheritdoc}
+     *
+     * @param null|array $allowedSchemes An array of allowed URL schemes for options that can accept URLs (e.g. 'http', 'https', 'ftp', 'file'). If null, defaults to ['http', 'https'].
      */
-    public function __construct($binary = null, array $options = [], array|null $env = null)
-    {
+    public function __construct(
+        $binary = null,
+        array $options = [],
+        array|null $env = null,
+        ?array $allowedSchemes = null
+    ) {
         $this->setDefaultExtension('pdf');
         $this->setOptionsWithContentCheck();
+
+        if (null !== $allowedSchemes) {
+            $this->allowedSchemes = $allowedSchemes;
+        }
 
         parent::__construct($binary, $options, $env);
     }
@@ -53,7 +65,7 @@ class Pdf extends AbstractGenerator
             }
 
             if (!empty($value) && \array_key_exists($option, $this->optionsWithContentCheck)) {
-                $saveToTempFile = !$this->isFile($value) && !$this->isOptionUrl($value);
+                $saveToTempFile = !$this->isLocalFileOption($value) && !$this->isOptionUrl($value);
                 $fetchUrlContent = $option === 'xsl-style-sheet' && $this->isOptionUrl($value);
 
                 if ($saveToTempFile || $fetchUrlContent) {
@@ -75,7 +87,11 @@ class Pdf extends AbstractGenerator
      */
     protected function isOptionUrl($option)
     {
-        return (bool) \filter_var($option, \FILTER_VALIDATE_URL);
+        $url = \parse_url($option);
+
+        return $url !== false
+            && isset($url['scheme'])
+            && \in_array(\strtolower($url['scheme']), $this->allowedSchemes, true);
     }
 
     /**
@@ -241,5 +257,31 @@ class Pdf extends AbstractGenerator
         ];
 
         return $this;
+    }
+
+    /**
+     * Checks if the option value is an existing file, without probing other stream wrappers.
+     *
+     * is_file() resolves PHP stream wrappers, so a value like "phar://..." or "ftp://..." would
+     * parse an archive or open a connection before any scheme check. Only plain paths, "file://"
+     * and the allowed schemes are checked; a value with any other scheme is handled as content.
+     *
+     * @param string $value
+     *
+     * @return bool
+     */
+    private function isLocalFileOption($value): bool
+    {
+        // Same shape PHP uses to find a stream wrapper: a scheme of 2+ characters, then "://"
+        // (so a Windows drive letter such as "C:\" never matches).
+        if (1 === \preg_match('~^([a-z0-9+.\-]{2,})://~i', $value, $matches)) {
+            $scheme = \strtolower($matches[1]);
+
+            if ('file' !== $scheme && !\in_array($scheme, $this->allowedSchemes, true)) {
+                return false;
+            }
+        }
+
+        return $this->isFile($value);
     }
 }
