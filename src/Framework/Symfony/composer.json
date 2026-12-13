@@ -24,9 +24,10 @@
     "require": {
         "php": ">=8.2",
         "knplabs/snappy-core": "^2.0",
-        "symfony/config": "^5.4 || ^6.4 || ^7.1",
-        "symfony/dependency-injection": "^5.4 || ^6.4 || ^7.1",
-        "symfony/http-kernel": "^5.4 || ^6.4 || ^7.1"
+        "psr/http-factory": "^1.1",
+        "symfony/config": "^6.4 || ^7.4 || ^8.0",
+        "symfony/dependency-injection": "^6.4 || ^7.4 || ^8.0",
+        "symfony/http-kernel": "^6.4 || ^7.4 || ^8.0"
     },
     "autoload": {
         "psr-4": {
@@ -34,7 +35,13 @@
         }
     },
     "require-dev": {
+        "knplabs/snappy-dompdf": "^2.0",
+        "knplabs/snappy-wkhtmltopdf": "^2.0",
         "nyholm/psr7": "^1.8",
         "phpunit/phpunit": "^11.5"
+    },
+    "suggest": {
+        "knplabs/snappy-dompdf": "To generate PDFs with the Dompdf backend",
+        "knplabs/snappy-wkhtmltopdf": "To generate PDFs with the wkhtmltopdf backend"
     }
 }
