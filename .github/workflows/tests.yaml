@@ -46,10 +46,34 @@ jobs:
 
             return packages;
 
+  image:
+    name: Docker image - PHP ${{ matrix.php }}
+    runs-on: ubuntu-24.04
+    needs: php-cs-fixer
+    strategy:
+      matrix:
+        php:
+          - '8.2'
+          - '8.3'
+          - '8.4'
+          - '8.5'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Docker build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          build-args: PHP_VERSION=${{ matrix.php }}
+          cache-from: type=gha,scope=php-${{ matrix.php }}
+          cache-to: type=gha,mode=max,scope=php-${{ matrix.php }}
+
   package:
     name: ${{ matrix.package.name }} - PHP ${{ matrix.php }} (${{ matrix.dependencies }})
     runs-on: ubuntu-24.04
-    needs: packages
+    needs:
+      - packages
+      - image
     strategy:
       fail-fast: false
       matrix:
@@ -73,8 +97,15 @@ jobs:
       PHP_VERSION: ${{ matrix.php }}
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
       - name: Docker build
-        run: docker compose build php
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          build-args: PHP_VERSION=${{ matrix.php }}
+          cache-from: type=gha,scope=php-${{ matrix.php }}
+          load: true
+          tags: snappy-php:${{ matrix.php }}
       - name: Composer
         run: docker compose run --rm php php bin/install-package.php ${{ matrix.package.path }} ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}
       - name: Symfony 8
