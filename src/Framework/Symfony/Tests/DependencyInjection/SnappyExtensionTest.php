@@ -6,6 +6,7 @@ namespace KNPLabs\Snappy\Framework\Symfony\Tests\DependencyInjection;
 
 use KNPLabs\Snappy\Backend\Dompdf\DompdfAdapter;
 use KNPLabs\Snappy\Backend\Dompdf\DompdfFactory;
+use KNPLabs\Snappy\Core\Backend\Adapter;
 use KNPLabs\Snappy\Core\Backend\Options;
 use KNPLabs\Snappy\Core\Backend\Options\PageOrientation;
 use KNPLabs\Snappy\Core\Frontend;
@@ -96,6 +97,15 @@ final class SnappyExtensionTest extends TestCase
                 'knplabs.snappy.core.frontend.streamtopdf.myBackend',
             ]
         );
+
+        foreach ([
+            Adapter\DOMDocumentToPdf::class => 'knplabs.snappy.core.frontend.domdocumenttopdf.myBackend',
+            Adapter\HtmlFileToPdf::class => 'knplabs.snappy.core.frontend.htmlfiletopdf.myBackend',
+            Adapter\HtmlToPdf::class => 'knplabs.snappy.core.frontend.htmltopdf.myBackend',
+            Adapter\StreamToPdf::class => 'knplabs.snappy.core.frontend.streamtopdf.myBackend',
+        ] as $interface => $frontendId) {
+            self::assertSame($frontendId, (string) $this->container->getAlias($interface.' $myBackend'));
+        }
 
         $streamFactory = $this->container->get(StreamFactoryInterface::class);
 
