@@ -75,7 +75,6 @@ run($command);
  */
 function readJson(string $file): array
 {
-    /** @var array<string, mixed> $json */
     return json_decode(
         (string) file_get_contents($file),
         true,
