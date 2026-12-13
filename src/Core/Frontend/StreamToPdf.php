@@ -14,6 +14,9 @@ use Psr\Http\Message\StreamInterface;
 
 final class StreamToPdf implements Adapter\StreamToPdf
 {
+    /**
+     * @phpstan-ignore property.onlyWritten (kept so every frontend shares the constructor SnappyExtension wires)
+     */
     public function __construct(private readonly Adapter $adapter, private readonly StreamFactoryInterface $streamFactory) {}
 
     public function withOptions(callable|Options $options): static

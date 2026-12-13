@@ -8,6 +8,7 @@ use KNPLabs\Snappy\Core\Stream\FileStream;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\StreamInterface;
 
 /**
  * @internal
@@ -65,7 +66,7 @@ final class FileStreamTest extends TestCase
     public function testReadabilityDelegatesToWrappedStream(): void
     {
         $inner = $this->createMock(
-            \Psr\Http\Message\StreamInterface::class
+            StreamInterface::class
         );
 
         $inner->method('isReadable')->willReturn(true);
