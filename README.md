@@ -1,5 +1,10 @@
 # Snappy
 
+> [!WARNING]
+> You are on the v1 branch.
+> That implies you are browsing the stable, released version of Snappy (`1.x`), which relies on wkhtmltopdf. It only receives bug fixes and security patches.
+> The next major version is being developed on the [`v2-unstable`](https://github.com/KnpLabs/snappy/tree/v2-unstable) branch.
+
 ![Build Status](https://github.com/KnpLabs/snappy/actions/workflows/build.yaml/badge.svg)
 [![AppVeyor CI Build Status](https://ci.appveyor.com/api/projects/status/github/KnpLabs/snappy?branch=master&svg=true)](https://ci.appveyor.com/project/NiR-/snappy)
 [![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/KnpLabs/Gaufrette/badges/quality-score.png?b=master)](https://scrutinizer-ci.com/g/KnpLabs/Gaufrette/?branch=master)
