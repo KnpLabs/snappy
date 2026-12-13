@@ -12,6 +12,11 @@
 
 <hr/>
 
+> [!WARNING]
+> You are on the v2 branch.
+> That implies this version is under active development and has not been released yet: its API may change at any time and it is not ready for production.
+> For the stable version, see the [`master`](https://github.com/KnpLabs/snappy/tree/master) branch (`1.x`).
+
 ## About Snappy
 
 Snappy is a PHP library that allows you to generate PDF files from HTML.
