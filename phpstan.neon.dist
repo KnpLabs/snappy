@@ -2,3 +2,6 @@ parameters:
     level: max
     paths:
         - src
+    excludePaths:
+        - src/*/vendor/*
+        - src/*/*/vendor/*

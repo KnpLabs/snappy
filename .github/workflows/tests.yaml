@@ -32,40 +32,43 @@ jobs:
               fs.readFileSync('./composer.json')
             );
 
-            const packages = Object.keys(composer.autoload['psr-4']).map(
-              (namespace) => {
-                const path = composer.autoload['psr-4'][namespace];
-                const name = JSON.parse(fs.readFileSync(path + 'composer.json')).name;
-
-                return {
-                  name: name,
-                  path: './' + path,
-                };
-              }
-            );
+            const packages = [
+              { name: composer.name, path: '.' },
+              ...Object.values(composer.autoload['psr-4']).map(
+                (path) => ({
+                  name: JSON.parse(fs.readFileSync(path + 'composer.json')).name,
+                  path: path.replace(/\/$/, ''),
+                })
+              ),
+            ];
 
             console.log(packages);
 
             return packages;
 
   package:
+    name: ${{ matrix.package.name }} - PHP ${{ matrix.php }} (${{ matrix.dependencies }})
     runs-on: ubuntu-24.04
     needs: packages
     strategy:
+      fail-fast: false
       matrix:
+        package: ${{ fromJson(needs.packages.outputs.packages) }}
         php:
-          - 8.2
-          - 8.3
-          - 8.4
-          - 8.5
-        name:
-          - knplabs/snappy
-        path:
-          - ./
-        # include: ${{ fromJson(needs.packages.outputs.packages) }}
-    defaults:
-      run:
-        working-directory: ${{ matrix.path }}
+          - '8.2'
+          - '8.3'
+          - '8.4'
+          - '8.5'
+        dependencies:
+          - highest
+          - lowest
+        exclude: # Lower bounds are checked on the lowest PHP version only.
+          - php: '8.3'
+            dependencies: lowest
+          - php: '8.4'
+            dependencies: lowest
+          - php: '8.5'
+            dependencies: lowest
     env:
       PHP_VERSION: ${{ matrix.php }}
     steps:
@@ -73,9 +76,21 @@ jobs:
       - name: Docker build
         run: docker compose build php
       - name: Composer
-        run: docker compose run --rm --workdir=/app/${{ matrix.path }} php composer update
+        run: docker compose run --rm php php bin/install-package.php ${{ matrix.package.path }} ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}
+      - name: Symfony 8
+        if: matrix.dependencies == 'highest' && fromJSON(matrix.php) >= 8.4
+        working-directory: ${{ matrix.package.path }}
+        run: |
+          for name in $(jq -r '.require | keys[] | select(startswith("symfony/"))' composer.json); do
+            version=$(jq -r --arg name "$name" '.packages[] | select(.name == $name) | .version' vendor/composer/installed.json)
+            echo "$name $version"
+            case "$version" in
+              v8.*) ;;
+              *) echo "::error::$name resolved to $version, Symfony 8 is not tested."; exit 1 ;;
+            esac
+          done
       - name: PHPStan
-        if: matrix.php != '8.2' # PHP 8.2 contains errors specific to this version, which no longer appear in later versions.
-        run: docker compose run --rm --workdir=/app/${{ matrix.path }} php vendor/bin/phpstan analyse
+        if: matrix.package.path == '.' && matrix.php != '8.2' # PHP 8.2 contains errors specific to this version, which no longer appear in later versions.
+        run: docker compose run --rm php vendor/bin/phpstan analyse
       - name: PHPUnit
-        run: docker compose run --rm --workdir=/app/${{ matrix.path }} php vendor/bin/phpunit
+        run: docker compose run --rm --workdir=/app/${{ matrix.package.path }} php vendor/bin/phpunit

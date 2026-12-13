@@ -15,6 +15,10 @@
     <testsuites>
         <testsuite name="default">
             <directory>src</directory>
+            <exclude>src/Backend/Dompdf/vendor</exclude>
+            <exclude>src/Backend/WkHtmlToPdf/vendor</exclude>
+            <exclude>src/Core/vendor</exclude>
+            <exclude>src/Framework/Symfony/vendor</exclude>
         </testsuite>
     </testsuites>
 
@@ -22,5 +26,11 @@
         <include>
             <directory>src</directory>
         </include>
+        <exclude>
+            <directory>src/Backend/Dompdf/vendor</directory>
+            <directory>src/Backend/WkHtmlToPdf/vendor</directory>
+            <directory>src/Core/vendor</directory>
+            <directory>src/Framework/Symfony/vendor</directory>
+        </exclude>
     </source>
 </phpunit>
