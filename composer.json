@@ -46,6 +46,9 @@
         "phpunit/phpunit": "^11.5",
         "rector/rector": "^2.0"
     },
+    "conflict": {
+        "masterminds/html5": "<2.0.1"
+    },
     "replace": {
         "knplabs/snappy-bundle": "self.version",
         "knplabs/snappy-core": "self.version",

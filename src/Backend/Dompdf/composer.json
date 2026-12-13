@@ -25,6 +25,9 @@
         "nyholm/psr7": "^1.8",
         "phpunit/phpunit": "^11.5"
     },
+    "conflict": {
+        "masterminds/html5": "<2.0.1"
+    },
     "autoload": {
         "psr-4": {
             "KNPLabs\\Snappy\\Backend\\Dompdf\\": "./"
