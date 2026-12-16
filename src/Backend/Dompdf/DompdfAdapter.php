@@ -11,6 +11,8 @@ use KNPLabs\Snappy\Core\Backend\Adapter\HtmlToPdf;
 use KNPLabs\Snappy\Core\Backend\Adapter\Reconfigurable;
 use KNPLabs\Snappy\Core\Backend\Options;
 use KNPLabs\Snappy\Core\Backend\Options\PageOrientation;
+use KNPLabs\Snappy\Core\Exception\FileNotFoundException;
+use KNPLabs\Snappy\Core\Exception\GenerationFailedException;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\StreamInterface;
 
@@ -29,26 +31,21 @@ final readonly class DompdfAdapter implements DOMDocumentToPdf, HtmlFileToPdf, H
 
     public function generateFromDOMDocument(\DOMDocument $document): StreamInterface
     {
-        $dompdf = $this->buildDompdf();
-        $dompdf->loadDOM($document);
-
-        return $this->createStream($dompdf);
+        return $this->generate(static fn (Dompdf\Dompdf $dompdf) => $dompdf->loadDOM($document));
     }
 
     public function generateFromHtmlFile(\SplFileInfo $file): StreamInterface
     {
-        $dompdf = $this->buildDompdf();
-        $dompdf->loadHtmlFile($file->getPathname());
+        if (false === $file->getRealPath()) {
+            throw new FileNotFoundException(\sprintf('File not found: %s.', $file->getPathname()));
+        }
 
-        return $this->createStream($dompdf);
+        return $this->generate(static fn (Dompdf\Dompdf $dompdf) => $dompdf->loadHtmlFile($file->getPathname()));
     }
 
     public function generateFromHtml(string $html): StreamInterface
     {
-        $dompdf = $this->buildDompdf();
-        $dompdf->loadHtml($html);
-
-        return $this->createStream($dompdf);
+        return $this->generate(static fn (Dompdf\Dompdf $dompdf) => $dompdf->loadHtml($html));
     }
 
     private function buildDompdf(): Dompdf\Dompdf
@@ -89,9 +86,20 @@ final readonly class DompdfAdapter implements DOMDocumentToPdf, HtmlFileToPdf, H
         return $options;
     }
 
-    private function createStream(Dompdf\Dompdf $dompdf): StreamInterface
+    /**
+     * @param \Closure(Dompdf\Dompdf): mixed $load
+     */
+    private function generate(\Closure $load): StreamInterface
     {
-        $dompdf->render();
+        $dompdf = $this->buildDompdf();
+
+        try {
+            $load($dompdf);
+            $dompdf->render();
+        } catch (Dompdf\Exception $exception) {
+            throw new GenerationFailedException($exception);
+        }
+
         $output = $dompdf->output($this->compileOutputOptions());
 
         return $this
