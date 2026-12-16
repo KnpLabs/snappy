@@ -10,6 +10,8 @@ use KNPLabs\Snappy\Backend\WkHtmlToPdf\ExtraOption\Title;
 use KNPLabs\Snappy\Backend\WkHtmlToPdf\WkHtmlToPdfAdapter;
 use KNPLabs\Snappy\Backend\WkHtmlToPdf\WkHtmlToPdfFactory;
 use KNPLabs\Snappy\Core\Backend\Options;
+use KNPLabs\Snappy\Core\Exception\FileNotFoundException;
+use KNPLabs\Snappy\Core\Exception\GenerationFailedException;
 use Nyholm\Psr7\Uri;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -17,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UriFactoryInterface;
+use Symfony\Component\Process\Exception\ProcessFailedException;
 
 /**
  * @internal
@@ -90,10 +93,27 @@ final class WkHtmlToPdfAdapterTest extends TestCase
 
     public function testGenerateFromInvalidHtmlFile(): void
     {
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(FileNotFoundException::class);
         $this->expectExceptionMessage('File not found:');
 
         $this->wkHtmlToPdfAdapter->generateFromHtmlFile(new \SplFileInfo($this->tempDir.'/nonexistent.html'));
+    }
+
+    public function testGenerateFromUriThrowsWhenProcessFails(): void
+    {
+        $adapter = (new WkHtmlToPdfFactory('false', 60, $this->streamFactory, $this->uriFactory))
+            ->create(new Options(null, []))
+        ;
+
+        try {
+            $adapter->generateFromUri(new Uri('https://example.com'));
+            self::fail('Expected GenerationFailedException.');
+        } catch (GenerationFailedException $exception) {
+            $previous = $exception->getPrevious();
+
+            self::assertInstanceOf(ProcessFailedException::class, $previous);
+            self::assertStringContainsString($previous->getMessage(), $exception->getMessage());
+        }
     }
 
     public function testGenerateWithAdditionalOptions(): void
