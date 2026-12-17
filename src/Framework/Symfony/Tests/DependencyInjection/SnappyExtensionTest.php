@@ -95,6 +95,7 @@ final class SnappyExtensionTest extends TestCase
                 'knplabs.snappy.core.frontend.htmlfiletopdf.myBackend',
                 'knplabs.snappy.core.frontend.htmltopdf.myBackend',
                 'knplabs.snappy.core.frontend.streamtopdf.myBackend',
+                'knplabs.snappy.core.frontend.uritopdf.myBackend',
             ]
         );
 
@@ -103,6 +104,7 @@ final class SnappyExtensionTest extends TestCase
             Adapter\HtmlFileToPdf::class => 'knplabs.snappy.core.frontend.htmlfiletopdf.myBackend',
             Adapter\HtmlToPdf::class => 'knplabs.snappy.core.frontend.htmltopdf.myBackend',
             Adapter\StreamToPdf::class => 'knplabs.snappy.core.frontend.streamtopdf.myBackend',
+            Adapter\UriToPdf::class => 'knplabs.snappy.core.frontend.uritopdf.myBackend',
         ] as $interface => $frontendId) {
             self::assertSame($frontendId, (string) $this->container->getAlias($interface.' $myBackend'));
         }
@@ -178,6 +180,16 @@ final class SnappyExtensionTest extends TestCase
             $this->container->get('knplabs.snappy.core.frontend.streamtopdf.myBackend'),
             new IsEqual(
                 new Frontend\StreamToPdf(
+                    $backend,
+                    $streamFactory,
+                )
+            ),
+        );
+
+        self::assertThat(
+            $this->container->get('knplabs.snappy.core.frontend.uritopdf.myBackend'),
+            new IsEqual(
+                new Frontend\UriToPdf(
                     $backend,
                     $streamFactory,
                 )
