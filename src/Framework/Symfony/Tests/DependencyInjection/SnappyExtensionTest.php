@@ -6,6 +6,8 @@ namespace KNPLabs\Snappy\Framework\Symfony\Tests\DependencyInjection;
 
 use KNPLabs\Snappy\Backend\Dompdf\DompdfAdapter;
 use KNPLabs\Snappy\Backend\Dompdf\DompdfFactory;
+use KNPLabs\Snappy\Backend\WkHtmlToPdf\WkHtmlToPdfAdapter;
+use KNPLabs\Snappy\Backend\WkHtmlToPdf\WkHtmlToPdfFactory;
 use KNPLabs\Snappy\Core\Backend\Adapter;
 use KNPLabs\Snappy\Core\Backend\Options;
 use KNPLabs\Snappy\Core\Backend\Options\PageOrientation;
@@ -16,6 +18,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Constraint\IsEqual;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Http\Message\UriFactoryInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 
@@ -182,6 +185,48 @@ final class SnappyExtensionTest extends TestCase
                     $streamFactory,
                 )
             ),
+        );
+    }
+
+    public function testWkHtmlToPdfBackendConfiguration(): void
+    {
+        $this->container->setDefinition(
+            UriFactoryInterface::class,
+            new Definition(Psr17Factory::class),
+        );
+
+        $configuration = [
+            'snappy' => [
+                'backends' => [
+                    'myBackend' => [
+                        'wkhtmltopdf' => [
+                            'binary' => '/usr/local/bin/wkhtmltopdf',
+                            'timeout' => 30,
+                            'options' => [],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $this->extension->load($configuration, $this->container);
+
+        $streamFactory = $this->container->get(StreamFactoryInterface::class);
+        $uriFactory = $this->container->get(UriFactoryInterface::class);
+
+        self::assertInstanceOf(StreamFactoryInterface::class, $streamFactory);
+        self::assertInstanceOf(UriFactoryInterface::class, $uriFactory);
+
+        $factory = $this->container->get('knplabs.snappy.core.backend.factory.myBackend');
+
+        self::assertThat(
+            $factory,
+            new IsEqual(new WkHtmlToPdfFactory('/usr/local/bin/wkhtmltopdf', 30, $streamFactory, $uriFactory))
+        );
+
+        self::assertInstanceOf(
+            WkHtmlToPdfAdapter::class,
+            $this->container->get('knplabs.snappy.core.backend.adapter.myBackend'),
         );
     }
 }
