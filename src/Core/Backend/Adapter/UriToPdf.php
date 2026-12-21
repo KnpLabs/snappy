@@ -10,5 +10,5 @@ use Psr\Http\Message\UriInterface;
 
 interface UriToPdf extends Adapter
 {
-    public function generateFromUri(UriInterface $url): StreamInterface;
+    public function generateFromUri(UriInterface $uri): StreamInterface;
 }
