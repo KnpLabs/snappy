@@ -9,6 +9,8 @@ use KNPLabs\Snappy\Core\Backend\Adapter\Reconfigurable;
 use KNPLabs\Snappy\Core\Backend\Adapter\UriToPdf;
 use KNPLabs\Snappy\Core\Backend\Options;
 use KNPLabs\Snappy\Core\Backend\Options\PageOrientation;
+use KNPLabs\Snappy\Core\Exception\FileNotFoundException;
+use KNPLabs\Snappy\Core\Exception\GenerationFailedException;
 use KNPLabs\Snappy\Core\Filesystem\SplResourceInfo;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\StreamInterface;
@@ -47,7 +49,7 @@ final class WkHtmlToPdfAdapter implements HtmlFileToPdf, UriToPdf
         $filepath = $file->getRealPath();
 
         if (false === $filepath) {
-            throw new \RuntimeException(\sprintf('File not found: %s.', $file->getPathname()));
+            throw new FileNotFoundException(\sprintf('File not found: %s.', $file->getPathname()));
         }
 
         return $this->generateFromUri(
@@ -75,7 +77,7 @@ final class WkHtmlToPdfAdapter implements HtmlFileToPdf, UriToPdf
         $process->run();
 
         if (!$process->isSuccessful()) {
-            throw new ProcessFailedException($process);
+            throw new GenerationFailedException(new ProcessFailedException($process));
         }
 
         return $this->streamFactory->createStreamFromResource($outputFile->resource);

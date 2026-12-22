@@ -14,6 +14,8 @@ COPY --from=ghcr.io/php/pie:bin /pie /usr/bin/pie
 RUN apt-get update \
     && apt-get install --yes \
         $PHPIZE_DEPS \
+        chromium \
+        fonts-liberation \
         ghostscript \
         git \
         libmagickcore-dev \
@@ -22,8 +24,9 @@ RUN apt-get update \
         unzip \
         wkhtmltopdf \
     && pie install imagick/imagick \
+    && (php -m | grep -q '^sockets$' || docker-php-ext-install sockets) \
     && (php -m | grep -q '^mbstring$' || docker-php-ext-install mbstring) \
-    && php -m | grep -E '^(imagick|mbstring)$'
+    && php -m | grep -E '^(imagick|mbstring|sockets)$'
 
 RUN if [ -f /etc/ImageMagick-*/policy.xml ] ; \
         then sed -i 's/<policy domain="coder" rights="none" pattern="PDF" \/>/<policy domain="coder" rights="read|write" pattern="PDF" \/>/g' /etc/ImageMagick-*/policy.xml ; \

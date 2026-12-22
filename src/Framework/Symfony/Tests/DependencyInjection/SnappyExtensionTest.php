@@ -6,6 +6,8 @@ namespace KNPLabs\Snappy\Framework\Symfony\Tests\DependencyInjection;
 
 use KNPLabs\Snappy\Backend\Dompdf\DompdfAdapter;
 use KNPLabs\Snappy\Backend\Dompdf\DompdfFactory;
+use KNPLabs\Snappy\Backend\HeadlessChrome\HeadlessChromeAdapter;
+use KNPLabs\Snappy\Backend\HeadlessChrome\HeadlessChromeFactory;
 use KNPLabs\Snappy\Core\Backend\Adapter;
 use KNPLabs\Snappy\Core\Backend\Options;
 use KNPLabs\Snappy\Core\Backend\Options\PageOrientation;
@@ -182,6 +184,68 @@ final class SnappyExtensionTest extends TestCase
                     $streamFactory,
                 )
             ),
+        );
+    }
+
+    public function testHeadlessChromeBackendConfiguration(): void
+    {
+        $configuration = [
+            'snappy' => [
+                'backends' => [
+                    'myBackend' => [
+                        'headless_chrome' => [
+                            'remoteUri' => 'ws://chrome:9222/devtools/browser/id',
+                            'timeout' => 10,
+                            'options' => [
+                                'pageOrientation' => 'landscape',
+                                'extraOptions' => [
+                                    'browser' => ['sendSyncDefaultTimeout' => 1000],
+                                    'pdf' => ['printBackground' => true],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $this->extension->load($configuration, $this->container);
+
+        $streamFactory = $this->container->get(StreamFactoryInterface::class);
+
+        self::assertInstanceOf(StreamFactoryInterface::class, $streamFactory);
+
+        $factory = $this->container->get('knplabs.snappy.core.backend.factory.myBackend');
+        $expectedFactory = new HeadlessChromeFactory(
+            $streamFactory,
+            remoteUri: 'ws://chrome:9222/devtools/browser/id',
+            timeout: 10,
+        );
+
+        self::assertThat($factory, new IsEqual($expectedFactory));
+
+        self::assertThat(
+            $this->container->get('knplabs.snappy.core.backend.adapter.myBackend'),
+            new IsEqual(
+                $expectedFactory->create(
+                    new Options(
+                        PageOrientation::Landscape,
+                        [
+                            'browser' => ['sendSyncDefaultTimeout' => 1000],
+                            'pdf' => ['printBackground' => true],
+                        ],
+                    ),
+                ),
+            ),
+        );
+
+        self::assertSame(
+            'knplabs.snappy.core.backend.adapter.myBackend',
+            (string) $this->container->getAlias(HeadlessChromeAdapter::class.' $myBackend'),
+        );
+        self::assertSame(
+            'knplabs.snappy.core.frontend.htmltopdf.myBackend',
+            (string) $this->container->getAlias(Adapter\HtmlToPdf::class.' $myBackend'),
         );
     }
 }
