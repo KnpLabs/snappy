@@ -50,6 +50,8 @@ final class HeadlessChromeAdapterTest extends TestCase
         for ($attempt = 0; $attempt < 50 && false === @fsockopen('tcp://'.$address); ++$attempt) {
             usleep(100_000);
         }
+
+        self::assertLessThan(50, $attempt, 'The test HTTP server did not start.');
     }
 
     public static function tearDownAfterClass(): void
@@ -132,12 +134,9 @@ final class HeadlessChromeAdapterTest extends TestCase
     {
         $adapter = (new HeadlessChromeFactory($this->psr17, '/nonexistent/chrome'))->create($this->options);
 
-        try {
-            $adapter->generateFromHtml('<h1>Nope</h1>');
-            self::fail('Expected GenerationFailedException.');
-        } catch (GenerationFailedException $exception) {
-            self::assertInstanceOf(\Exception::class, $exception->getPrevious());
-        }
+        $this->expectException(GenerationFailedException::class);
+
+        $adapter->generateFromHtml('<h1>Nope</h1>');
     }
 
     /**

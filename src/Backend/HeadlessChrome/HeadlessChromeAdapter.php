@@ -33,9 +33,9 @@ final readonly class HeadlessChromeAdapter implements HtmlToPdf, UriToPdf
         HeadlessChromeFactory $factory,
         Options $options,
         private StreamFactoryInterface $streamFactory,
-        private ?string $binary = null,
-        private ?string $remoteUri = null,
-        private int $timeout = 30,
+        private ?string $binary,
+        private ?string $remoteUri,
+        private int $timeout,
     ) {
         $this->factory = $factory;
         $this->options = $options;
@@ -72,18 +72,20 @@ final readonly class HeadlessChromeAdapter implements HtmlToPdf, UriToPdf
         $page = null;
 
         try {
-            $browser = $this->openBrowser();
-            $page = $browser->createPage();
-            $load($page);
+            try {
+                $browser = $this->openBrowser();
+                $page = $browser->createPage();
+                $load($page);
 
-            $pdf = $page
-                ->pdf($this->compilePdfOptions())
-                ->getRawBinary($this->timeoutInMilliseconds())
-            ;
+                $pdf = $page
+                    ->pdf($this->compilePdfOptions())
+                    ->getRawBinary($this->timeoutInMilliseconds())
+                ;
+            } finally {
+                $this->release($browser, $page);
+            }
         } catch (\Exception $exception) {
             throw new GenerationFailedException($exception);
-        } finally {
-            $this->release($browser, $page);
         }
 
         return $this
@@ -96,7 +98,7 @@ final readonly class HeadlessChromeAdapter implements HtmlToPdf, UriToPdf
     {
         $options = [
             'sendSyncDefaultTimeout' => $this->timeoutInMilliseconds(),
-            ...$this->compileBrowserOptions(),
+            ...$this->extraOption('browser'),
         ];
 
         if (null !== $this->remoteUri) {
@@ -125,24 +127,22 @@ final readonly class HeadlessChromeAdapter implements HtmlToPdf, UriToPdf
     /**
      * @return array<mixed>
      */
-    private function compileBrowserOptions(): array
+    private function compilePdfOptions(): array
     {
-        $options = $this->options->extraOptions['browser'] ?? [];
-
-        return \is_array($options) ? $options : [];
+        return [
+            'landscape' => PageOrientation::Landscape === $this->options->pageOrientation,
+            ...$this->extraOption('pdf'),
+        ];
     }
 
     /**
      * @return array<mixed>
      */
-    private function compilePdfOptions(): array
+    private function extraOption(string $key): array
     {
-        $options = $this->options->extraOptions['pdf'] ?? [];
+        $option = $this->options->extraOptions[$key] ?? [];
 
-        return [
-            'landscape' => PageOrientation::Landscape === $this->options->pageOrientation,
-            ...(\is_array($options) ? $options : []),
-        ];
+        return \is_array($option) ? $option : [];
     }
 
     private function timeoutInMilliseconds(): int
