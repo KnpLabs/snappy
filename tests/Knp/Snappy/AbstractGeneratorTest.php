@@ -922,6 +922,40 @@ class AbstractGeneratorTest extends TestCase
         $remove->invoke($generator);
     }
 
+    public function testCleanupDoesNotDeleteFilesInSiblingFolderWithSharedPrefix(): void
+    {
+        $base = \sys_get_temp_dir() . \DIRECTORY_SEPARATOR . \uniqid('knp_snappy_test_', true);
+        $temporaryFolder = $base . \DIRECTORY_SEPARATOR . 'snappy';
+        $siblingFolder = $base . \DIRECTORY_SEPARATOR . 'snappy-evil';
+        \mkdir($temporaryFolder, 0777, true);
+        \mkdir($siblingFolder, 0777, true);
+        $insideFile = $temporaryFolder . \DIRECTORY_SEPARATOR . 'inside.html';
+        $siblingFile = $siblingFolder . \DIRECTORY_SEPARATOR . 'outside.html';
+        \file_put_contents($insideFile, '<html/>');
+        \file_put_contents($siblingFile, '<html/>');
+
+        try {
+            $generator = $this->getMockBuilder(AbstractGenerator::class)
+                ->setMethods(['configure'])
+                ->setConstructorArgs(['the_binary'])
+                ->getMock()
+            ;
+            $generator->setTemporaryFolder($temporaryFolder);
+            $generator->temporaryFiles = [$insideFile, $siblingFile];
+
+            $generator->removeTemporaryFiles();
+
+            $this->assertFileDoesNotExist($insideFile);
+            $this->assertFileExists($siblingFile);
+        } finally {
+            @\unlink($insideFile);
+            @\unlink($siblingFile);
+            @\rmdir($temporaryFolder);
+            @\rmdir($siblingFolder);
+            @\rmdir($base);
+        }
+    }
+
     public function testResetOptions(): void
     {
         $media = new class('/usr/local/bin/wkhtmltopdf') extends AbstractGenerator {
