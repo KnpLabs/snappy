@@ -324,13 +324,21 @@ abstract class AbstractGenerator implements GeneratorInterface, LoggerAwareInter
      */
     public function removeTemporaryFiles()
     {
+        $temporaryFolderPath = \realpath($this->getTemporaryFolder());
+        if (!$temporaryFolderPath) {
+            return;
+        }
+
+        // Require a directory-separator boundary so that a sibling folder
+        // sharing a name prefix (e.g. "/tmp/snappy-evil" for "/tmp/snappy")
+        // is not treated as inside the temporary folder.
+        $temporaryFolderPrefix = \rtrim($temporaryFolderPath, '/\\') . \DIRECTORY_SEPARATOR;
+
         foreach ($this->temporaryFiles as $file) {
             $filePath = \realpath($file);
-            $temporaryFolderPath = \realpath($this->getTemporaryFolder());
             if (
                 !$filePath
-                || !$temporaryFolderPath
-                || !\str_starts_with($filePath, $temporaryFolderPath)
+                || !\str_starts_with($filePath, $temporaryFolderPrefix)
             ) {
                 continue;
             }
