@@ -1,5 +1,7 @@
 /.php-cs-fixer.cache
-/.phpunit.cache
+.phpunit.cache
 /.phpunit.result.cache
 /composer.lock
-/vendor/
+composer.standalone.json
+composer.standalone.lock
+vendor/

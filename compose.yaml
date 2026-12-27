@@ -1,6 +1,7 @@
 ---
 services:
   php:
+    image: snappy-php:${PHP_VERSION}
     build:
       context: .
       args:
