@@ -114,7 +114,7 @@ Options can be reset to their initial values with `resetOptions()` method.
 ```php
 $snappy = new Pdf('/usr/local/bin/wkhtmltopdf');
 // Set some options
-$snappy->setOption('copies' => 4);
+$snappy->setOption('copies', 4);
 // ..
 // Reset options
 $snappy->resetOptions();
@@ -177,7 +177,7 @@ If you want to generate table of contents and you want to use custom XSL stylesh
 $snappy = new Pdf('/path/to/binary');
 
 $snappy->setOption('toc', true);
-$snappy->setOption('xsl-style-sheet', 'http://path/to/stylesheet.xsl') //or local file;
+$snappy->setOption('xsl-style-sheet', 'http://path/to/stylesheet.xsl'); // or a local file
 
 $snappy->generateFromHtml('<p>Some content</p>', 'test.pdf');
 ```
