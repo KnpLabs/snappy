@@ -70,6 +70,7 @@ final class Configuration implements ConfigurationInterface
         $optionsNode = $node
             ->children()
             ->arrayNode('options')
+            ->addDefaultsIfNotSet()
         ;
 
         $optionsNode

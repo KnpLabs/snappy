@@ -200,6 +200,32 @@ final class SnappyExtensionTest extends TestCase
         );
     }
 
+    public function testBackendConfigurationWithoutOptions(): void
+    {
+        $configuration = [
+            'snappy' => [
+                'backends' => [
+                    'myBackend' => [
+                        'dompdf' => [],
+                    ],
+                ],
+            ],
+        ];
+
+        $this->extension->load($configuration, $this->container);
+
+        $streamFactory = $this->container->get(StreamFactoryInterface::class);
+
+        self::assertInstanceOf(StreamFactoryInterface::class, $streamFactory);
+
+        $factory = new DompdfFactory($streamFactory);
+
+        self::assertThat(
+            $this->container->get('knplabs.snappy.core.backend.adapter.myBackend'),
+            new IsEqual(new DompdfAdapter($factory, new Options(null, []), $streamFactory)),
+        );
+    }
+
     public function testWkHtmlToPdfBackendConfiguration(): void
     {
         $this->container->setDefinition(
