@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace KNPLabs\Snappy\Backend\Dompdf\Tests;
 
+use Dompdf\Exception;
 use KNPLabs\Snappy\Backend\Dompdf\DompdfFactory;
 use KNPLabs\Snappy\Core\Backend\Options;
+use KNPLabs\Snappy\Core\Exception\FileNotFoundException;
+use KNPLabs\Snappy\Core\Exception\GenerationFailedException;
 use KNPLabs\Snappy\Core\Filesystem\SplResourceInfo;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -67,6 +70,32 @@ final class DomAdapterTest extends TestCase
         $stream = $domPdfAdapter->generateFromHtml($html);
 
         $this->assertPdfStreamEqualsFile($stream, __DIR__.'/files/order.pdf');
+    }
+
+    public function testGenerateFromHtmlFileThrowsWhenFileIsMissing(): void
+    {
+        $domPdfAdapter = $this->factory->create($this->options);
+
+        $this->expectException(FileNotFoundException::class);
+        $this->expectExceptionMessage('File not found:');
+
+        $domPdfAdapter->generateFromHtmlFile(new \SplFileInfo(__DIR__.'/files/missing.html'));
+    }
+
+    public function testGenerateFromHtmlFileThrowsWhenDompdfFails(): void
+    {
+        $outsideChroot = SplResourceInfo::fromTmpFile();
+        $domPdfAdapter = $this->factory->create($this->options);
+
+        try {
+            $domPdfAdapter->generateFromHtmlFile($outsideChroot);
+            self::fail('Expected GenerationFailedException.');
+        } catch (GenerationFailedException $exception) {
+            $previous = $exception->getPrevious();
+
+            self::assertInstanceOf(Exception::class, $previous);
+            self::assertStringContainsString($previous->getMessage(), $exception->getMessage());
+        }
     }
 
     private function assertPdfStreamEqualsFile(StreamInterface $stream, string $file): void
