@@ -7,6 +7,7 @@ namespace KNPLabs\Snappy\Framework\Symfony\DependencyInjection\Configuration;
 use KNPLabs\Snappy\Backend\WkHtmlToPdf\WkHtmlToPdfAdapter;
 use KNPLabs\Snappy\Backend\WkHtmlToPdf\WkHtmlToPdfFactory;
 use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Http\Message\UriFactoryInterface;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
@@ -41,6 +42,7 @@ final class WkHtmlToPdfConfigurationFactory implements BackendConfigurationFacto
                         '$streamFactory' => new Reference(StreamFactoryInterface::class),
                         '$binary' => $configuration['binary'],
                         '$timeout' => $configuration['timeout'],
+                        '$uriFactory' => new Reference(UriFactoryInterface::class),
                     ]
                 ),
             )
