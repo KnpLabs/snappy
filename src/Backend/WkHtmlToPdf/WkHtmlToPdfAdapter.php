@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KNPLabs\Snappy\Backend\WkHtmlToPdf;
 
 use KNPLabs\Snappy\Core\Backend\Adapter\HtmlFileToPdf;
+use KNPLabs\Snappy\Core\Backend\Adapter\HtmlToPdf;
 use KNPLabs\Snappy\Core\Backend\Adapter\Reconfigurable;
 use KNPLabs\Snappy\Core\Backend\Adapter\UriToPdf;
 use KNPLabs\Snappy\Core\Backend\Options;
@@ -17,7 +18,7 @@ use Psr\Http\Message\UriInterface;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 use Symfony\Component\Process\Process;
 
-final class WkHtmlToPdfAdapter implements HtmlFileToPdf, UriToPdf
+final class WkHtmlToPdfAdapter implements HtmlFileToPdf, HtmlToPdf, UriToPdf
 {
     /**
      * @use Reconfigurable<self>
@@ -55,7 +56,17 @@ final class WkHtmlToPdfAdapter implements HtmlFileToPdf, UriToPdf
         );
     }
 
+    public function generateFromHtml(string $html): StreamInterface
+    {
+        return $this->generate('-', $html);
+    }
+
     public function generateFromUri(UriInterface $uri): StreamInterface
+    {
+        return $this->generate((string) $uri);
+    }
+
+    private function generate(string $input, ?string $stdin = null): StreamInterface
     {
         $outputFile = SplResourceInfo::fromTmpFile();
 
@@ -66,9 +77,10 @@ final class WkHtmlToPdfAdapter implements HtmlFileToPdf, UriToPdf
                 'none',
                 '--quiet',
                 ...$this->compileOptions(),
-                (string) $uri,
+                $input,
                 $outputFile->getPathname(),
             ],
+            input: $stdin,
             timeout: $this->timeout,
         );
 
