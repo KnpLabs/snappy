@@ -10,6 +10,8 @@ use KNPLabs\Snappy\Backend\WkHtmlToPdf\ExtraOption\Title;
 use KNPLabs\Snappy\Backend\WkHtmlToPdf\WkHtmlToPdfAdapter;
 use KNPLabs\Snappy\Backend\WkHtmlToPdf\WkHtmlToPdfFactory;
 use KNPLabs\Snappy\Core\Backend\Options;
+use KNPLabs\Snappy\Core\Frontend\HtmlToPdf;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Uri;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -54,6 +56,17 @@ final class WkHtmlToPdfAdapterTest extends TestCase
         );
 
         $this->wkHtmlToPdfAdapter = $this->factory->create(new Options(null, []));
+    }
+
+    public function testGenerateFromHtml(): void
+    {
+        $psr17 = new Psr17Factory();
+        $factory = new WkHtmlToPdfFactory('wkhtmltopdf', 60, $psr17, $psr17);
+        $frontend = new HtmlToPdf($factory->create(Options::create()), $psr17);
+
+        $stream = $frontend->generateFromHtml('<h1>Invoice</h1>');
+
+        self::assertStringStartsWith('%PDF-', (string) $stream);
     }
 
     public function testGenerateFromHtmlFile(): void
